@@ -1,5 +1,6 @@
+// Modified for Linux Peripheral Access: import the renamed crate.
 use embedded_hal::i2c::{I2c, Operation as I2cOperation};
-use linux_embedded_hal::I2cdev;
+use linux_peripheral_access::I2cdev;
 
 const ADDR: u8 = 0x12;
 

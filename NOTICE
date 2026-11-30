@@ -1,4 +1,4 @@
-linux-embedded-hal
+Linux Peripheral Access (linux-peripheral-access)
 
 Original project: rust-embedded/linux-embedded-hal
 Source: https://github.com/rust-embedded/linux-embedded-hal
@@ -8,9 +8,13 @@ License: MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE)
 Copyright (c) 2018 Jorge Aparicio
 Copyright (c) 2019-2024 The Rust embedded linux team and contributors.
 
-This source snapshot is maintained independently in rust-hardtech/linux-embedded-hal.
+Original package authors: The Embedded Linux Team and Jorge Aparicio.
 
-The independent snapshot changes Cargo repository and publishing metadata,
-adapts README.md and CODE_OF_CONDUCT.md for this repository, removes the live
-release-comparison links from CHANGELOG.md, and omits the original CODEOWNERS
-and GitHub Actions workflows. The library source and examples are preserved.
+This project is maintained independently in rust-hardtech/linux-peripheral-access.
+
+Changes from the original source include a new package and crate identity,
+updated README and crate documentation, example import updates, and changes
+to repository and publishing metadata. The project conduct document was
+adapted for this repository, the historical changelog omits upstream release
+comparison links, and the original CODEOWNERS and GitHub Actions workflows
+are omitted.

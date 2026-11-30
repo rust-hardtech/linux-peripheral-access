@@ -1,15 +1,11 @@
-# Modified for the independent snapshot: repository and publishing metadata.
+# Modified for Linux Peripheral Access: package identity and publishing metadata.
 [package]
-authors = [
-    "The Embedded Linux Team <embedded-linux@teams.rust-embedded.org>",
-    "Jorge Aparicio <jorge@japaric.io>"
-]
 categories = ["embedded", "hardware-support"]
-description = "Implementation of the `embedded-hal` traits for Linux devices"
-keywords = ["Linux", "hal"]
+description = "Rust access to I²C, SPI, GPIO, and serial devices from Linux user space"
+keywords = ["linux", "i2c", "spi", "gpio", "serial"]
 license = "MIT OR Apache-2.0"
-name = "linux-embedded-hal"
-repository = "https://github.com/rust-hardtech/linux-embedded-hal"
+name = "linux-peripheral-access"
+repository = "https://github.com/rust-hardtech/linux-peripheral-access"
 publish = false
 version = "0.5.0"
 edition = "2018"
