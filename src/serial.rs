@@ -1,3 +1,4 @@
+// Modified for Linux Peripheral Access: borrow the serial port descriptor.
 //! Implementation of [`embedded-hal`] serial traits
 //!
 //! [`embedded-hal`]: https://docs.rs/embedded-hal
@@ -5,9 +6,12 @@
 use serialport::{SerialPortBuilder, TTYPort};
 use std::fmt;
 use std::io::{ErrorKind as IoErrorKind, Read, Write};
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
 
 /// Newtype around [`serialport::TTYPort`] that implements
 /// the `embedded-hal` traits.
+///
+/// Use [`AsFd`] to borrow the port for readiness APIs such as `poll`.
 pub struct Serial(pub TTYPort);
 
 impl Serial {
@@ -56,6 +60,13 @@ impl embedded_hal_nb::serial::Write<u8> for Serial {
 
     fn flush(&mut self) -> nb::Result<(), Self::Error> {
         self.0.flush().map_err(translate_io_errors)
+    }
+}
+
+impl AsFd for Serial {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        // SAFETY: TTYPort owns the fd and keeps it open for the lifetime of &self.
+        unsafe { BorrowedFd::borrow_raw(self.0.as_raw_fd()) }
     }
 }
 
