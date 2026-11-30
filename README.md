@@ -1,45 +1,82 @@
-# `linux-embedded-hal`
+# Linux Peripheral Access
 
-> Implementation of the [`embedded-hal`] traits for Linux devices
+Read sensors, exchange data with SPI peripherals, control GPIO lines, and
+communicate with serial devices from a Rust application on Linux. The adapters
+implement `embedded-hal` or `embedded-hal-nb` traits so compatible drivers can
+use the Linux device interfaces.
 
-This README has been adapted for the independently maintained
-`rust-hardtech/linux-embedded-hal` repository. See [NOTICE](NOTICE) for the
-source revision and original attribution.
+## Read a BME280 chip ID
 
-[`embedded-hal`]: https://crates.io/crates/embedded-hal
+Use a Linux host with an enabled I²C adapter and a BME280 connected in I²C
+mode. Follow the module's wiring and voltage requirements. Confirm that your
+user can open the adapter's `/dev/i2c-*` device node. The example uses
+`/dev/i2c-1` and the 7-bit address `0x76`. Set the path and address to match
+your setup. The BME280 also supports `0x77`, depending on its address pin.
 
-## Linux device access
+Check out this repository beside your Cargo binary project, then add these
+dependencies to the binary project's `Cargo.toml`.
 
-The crate provides user-space adapters for Linux GPIO character devices, legacy
-sysfs GPIO, I²C, SPI, and serial ports. With `default-features = false`, enable
-the `gpio_cdev`, `gpio_sysfs`, `i2c`, `spi`, or `serial` features as needed.
-Add the crate as a path dependency from a checkout of this repository.
-
-For new GPIO code, use `gpio_cdev` to access `/dev/gpiochipN` via `CdevPin`, a
-wrapper around the [`gpio-cdev`] line handle. Keep the handle alive while
-using the line. For systems that still expose the legacy sysfs GPIO interface,
-`gpio_sysfs` provides `SysfsPin`.
-
-[`gpio-cdev`]: https://crates.io/crates/gpio-cdev
-
-## Build and test
-
-Use a current stable Rust toolchain on Linux. From this checkout, run
-`cargo test --all-features` for software checks or `cargo doc --no-deps --open`
-to open the API documentation locally.
-
-The [transactional I²C example](examples/transactional-i2c.rs) uses a real
-Linux device node. Connect an I²C peripheral to a Linux system with an enabled
-I²C adapter and access to its `/dev/i2c-*` device node. The example opens
-`/dev/i2c-1`, writes `0xAB` to address `0x12`, and reads one byte in the same
-transaction. Match the bus path, address, and command to your peripheral's
-documentation before running it:
-
-```sh
-cargo run --no-default-features --features i2c --example transactional-i2c
+```toml
+[dependencies]
+embedded-hal = "1"
+linux-peripheral-access = { path = "../linux-peripheral-access", default-features = false, features = ["i2c"] }
 ```
 
-## License
+Put this code in the binary project's `src/main.rs`.
 
-Licensed under either [Apache License, Version 2.0](LICENSE-APACHE) or the
-[MIT License](LICENSE-MIT), at your option.
+```rust
+use embedded_hal::i2c::I2c;
+use linux_peripheral_access::I2cdev;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut bus = I2cdev::new("/dev/i2c-1")?;
+    let mut id = [0];
+    bus.write_read(0x76, &[0xd0], &mut id)?;
+    println!("BME280 chip ID = {:#04x}", id[0]);
+    Ok(())
+}
+```
+
+Run `cargo run` in the binary project. The combined transaction selects
+register `0xd0` and reads one byte. A BME280 returns `0x60` as documented
+in the [Bosch BME280 datasheet][bme280]. The repository's
+[`transactional-i2c` example](examples/transactional-i2c.rs) shows how to
+express the same transaction shape as a list of operations. Its sample
+address and command must be adapted to the attached peripheral.
+
+[bme280]: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf
+
+## Choose the interfaces you need
+
+Linux must expose the device interface, and the application must have
+permission to open it. All five interface features below are enabled by default.
+Use `default-features = false` to select the ones your application needs.
+
+| Interface | Cargo feature | Linux requirement |
+| --- | --- | --- |
+| I²C | `i2c` | An adapter exposed as `/dev/i2c-N` and a peripheral on that bus |
+| SPI | `spi` | A peripheral exposed through the kernel's `spidev` driver as `/dev/spidevB.C` |
+| GPIO | `gpio_cdev` | An available line on a GPIO character device such as `/dev/gpiochip0` |
+| Legacy GPIO | `gpio_sysfs` | A kernel and device that expose the legacy GPIO sysfs interface |
+| Serial | `serial` | A TTY device such as `/dev/ttyUSB0` or `/dev/ttyACM0` with the peer's serial settings |
+
+## Run the software checks
+
+From the repository checkout, use a current stable Rust toolchain on Linux.
+
+```sh
+cargo test --all-features
+cargo doc --all-features --no-deps --open
+```
+
+The tests use software fixtures, including pseudo-terminals for serial I/O.
+Run the sensor example with the device connected to verify real I²C
+communication.
+
+## License and source attribution
+
+This README was rewritten for Linux Peripheral Access. The code is available
+under the [MIT License](LICENSE-MIT) or the
+[Apache License, Version 2.0](LICENSE-APACHE), at your option. See
+[NOTICE](NOTICE) for the original project, source revision, copyright, and
+details of the independently maintained repository.

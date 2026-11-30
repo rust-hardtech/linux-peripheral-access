@@ -1,3 +1,4 @@
+// Modified for Linux Peripheral Access: timer example crate path.
 //! Implementation of [`embedded-hal`] timer traits
 //!
 //! [`embedded-hal`]: https://docs.rs/embedded-hal
@@ -27,7 +28,7 @@ pub trait Periodic {}
 /// ```
 /// use std::time::Duration;
 /// use nb::block;
-/// use linux_embedded_hal::{CountDown, SysTimer};
+/// use linux_peripheral_access::{CountDown, SysTimer};
 ///
 /// fn main() {
 ///     let mut led: Led = {

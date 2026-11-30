@@ -1,14 +1,19 @@
-//! Implementation of [`embedded-hal`] traits for Linux devices
+// Modified for Linux Peripheral Access: crate overview.
+//! Linux Peripheral Access connects Rust programs to peripherals through
+//! Linux device interfaces.
+//!
+//! The adapters implement relevant [`embedded-hal`] and [`embedded-hal-nb`]
+//! traits so drivers written against those traits can run on a Linux host.
+//! Enable the Cargo feature for the interface your application uses.
+//!
+//! - `i2c` provides `I2cdev` for `/dev/i2c-*` adapters.
+//! - `spi` provides `SpidevDevice` and `SpidevBus` for `/dev/spidev*`.
+//! - `gpio_cdev` provides `CdevPin` for GPIO character devices, and
+//!   `gpio_sysfs` provides `SysfsPin` for legacy sysfs GPIO.
+//! - `serial` provides `Serial` for Linux TTY devices.
 //!
 //! [`embedded-hal`]: https://docs.rs/embedded-hal
-//!
-//! # Drivers
-//!
-//! This crate lets you use a bunch of platform agnostic drivers that are based on the
-//! `embedded-hal` traits. You can find them on crates.io by [searching for the embedded-hal
-//! keyword][0].
-//!
-//! [0]: https://crates.io/keywords/embedded-hal
+//! [`embedded-hal-nb`]: https://docs.rs/embedded-hal-nb
 
 #![deny(missing_docs)]
 
