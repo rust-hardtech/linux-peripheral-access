@@ -67,8 +67,8 @@ Use `default-features = false` to select the ones your application needs.
 Enable the optional `serial-embedded-io` feature to use a `Serial` port with
 drivers that accept `embedded-io` 0.7. Pass `serial.as_embedded_io()` to the
 driver to read and write byte slices. The adapter borrows the open port and
-uses its configured timeout. Set a nonzero timeout with the serial port builder
-when the driver needs to wait for a response.
+uses its configured timeout for each read or write. Set a nonzero timeout with
+the serial port builder when the driver needs to wait for a response.
 
 ## Run the software checks
 

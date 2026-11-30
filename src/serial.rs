@@ -22,7 +22,7 @@ impl Serial {
     }
 
     /// Borrow this port for blocking, buffer-based `embedded-io` reads and writes.
-    /// Operations use the port's configured timeout, with errors returned as
+    /// Each read or write uses the port's configured timeout, with errors returned as
     /// [`std::io::Error`]. Enable the `serial-embedded-io` feature to use this method.
     #[cfg(feature = "serial-embedded-io")]
     pub fn as_embedded_io(
