@@ -37,6 +37,11 @@ pub use gpio_cdev;
 mod sysfs_pin;
 
 #[cfg(feature = "gpio_cdev")]
+mod cdev_input_events;
+#[cfg(feature = "gpio_cdev")]
+pub use cdev_input_events::CdevInputEvents;
+
+#[cfg(feature = "gpio_cdev")]
 /// Cdev Pin wrapper module
 mod cdev_pin;
 
