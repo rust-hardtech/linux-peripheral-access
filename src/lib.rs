@@ -59,7 +59,7 @@ mod timer;
 
 pub use crate::delay::Delay;
 #[cfg(feature = "i2c")]
-pub use crate::i2c::{I2CError, I2cdev};
+pub use crate::i2c::{I2CError, I2cAdapterCapabilities, I2cdev};
 #[cfg(feature = "serial")]
 pub use crate::serial::{Serial, SerialError};
 #[cfg(feature = "spi")]

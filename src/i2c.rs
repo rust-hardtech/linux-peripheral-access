@@ -1,12 +1,64 @@
+// Modified for Linux Peripheral Access: query I2C adapter capabilities.
 //! Implementation of [`embedded-hal`] I2C traits
 //!
 //! [`embedded-hal`]: https://docs.rs/embedded-hal
 
 use std::fmt;
+use std::fs::File;
+use std::io;
 use std::ops;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 
 use embedded_hal::i2c::NoAcknowledgeSource;
+use i2cdev::linux::LinuxI2CError;
+use nix::libc;
+
+const I2C_FUNCS: libc::c_uint = 0x0705;
+const I2C_FUNC_I2C: libc::c_ulong = 0x0000_0001;
+const I2C_FUNC_SMBUS_BYTE_DATA: libc::c_ulong = 0x0018_0000;
+
+/// Functionality reported by a Linux I2C or SMBus adapter.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct I2cAdapterCapabilities(libc::c_ulong);
+
+impl I2cAdapterCapabilities {
+    /// Query a `/dev/i2c-*` adapter using the Linux `I2C_FUNCS` ioctl.
+    ///
+    /// This can be used before selecting a peripheral address.
+    pub fn query(path: impl AsRef<Path>) -> Result<Self, LinuxI2CError> {
+        let adapter = File::open(path)?;
+        let mut mask: libc::c_ulong = 0;
+        // SAFETY: The adapter owns the fd, and I2C_FUNCS writes one unsigned long
+        // to the supplied pointer while the call is active.
+        let status = unsafe {
+            libc::ioctl(
+                adapter.as_raw_fd(),
+                I2C_FUNCS as _,
+                &mut mask as *mut libc::c_ulong,
+            )
+        };
+        if status == -1 {
+            return Err(io::Error::last_os_error().into());
+        }
+        Ok(Self(mask))
+    }
+
+    /// The mask of Linux `I2C_FUNC_*` capability bits.
+    pub const fn bits(self) -> libc::c_ulong {
+        self.0
+    }
+
+    /// Whether the adapter supports plain I2C transfers, including combined transactions.
+    pub const fn supports_i2c(self) -> bool {
+        self.0 & I2C_FUNC_I2C != 0
+    }
+
+    /// Whether the adapter supports both SMBus read and write byte data commands.
+    pub const fn supports_smbus_byte_data(self) -> bool {
+        self.0 & I2C_FUNC_SMBUS_BYTE_DATA == I2C_FUNC_SMBUS_BYTE_DATA
+    }
+}
 
 /// Newtype around [`i2cdev::linux::LinuxI2CDevice`] that implements the `embedded-hal` traits
 ///
@@ -153,5 +205,28 @@ impl embedded_hal::i2c::Error for I2CError {
             ENXIO => ErrorKind::NoAcknowledge(NoAcknowledgeSource::Address),
             _ => ErrorKind::Other,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_i2c_and_smbus_capabilities_independently() {
+        let smbus_only = I2cAdapterCapabilities(I2C_FUNC_SMBUS_BYTE_DATA);
+        assert!(!smbus_only.supports_i2c());
+        assert!(smbus_only.supports_smbus_byte_data());
+
+        let i2c_with_smbus_read = I2cAdapterCapabilities(I2C_FUNC_I2C | 0x0008_0000);
+        assert_eq!(i2c_with_smbus_read.bits(), 0x0008_0001);
+        assert!(i2c_with_smbus_read.supports_i2c());
+        assert!(!i2c_with_smbus_read.supports_smbus_byte_data());
+    }
+
+    #[test]
+    fn rejects_a_non_adapter_device() {
+        let error = io::Error::from(I2cAdapterCapabilities::query("/dev/null").unwrap_err());
+        assert_eq!(error.raw_os_error(), Some(libc::ENOTTY));
     }
 }

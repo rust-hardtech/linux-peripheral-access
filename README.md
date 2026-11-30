@@ -28,25 +28,38 @@ Put this code in the binary project's `src/main.rs`.
 
 ```rust
 use embedded_hal::i2c::I2c;
-use linux_peripheral_access::I2cdev;
+use linux_peripheral_access::{I2cAdapterCapabilities, I2cdev};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut bus = I2cdev::new("/dev/i2c-1")?;
+    let path = "/dev/i2c-1";
+    if !I2cAdapterCapabilities::query(path)?.supports_i2c() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "the adapter does not support combined I2C transfers",
+        ).into());
+    }
+
+    let mut bus = I2cdev::new(path)?;
     let mut id = [0];
-    bus.write_read(0x76, &[0xd0], &mut id)?;
+    bus.write_read(0x76_u8, &[0xd0], &mut id)?;
     println!("BME280 chip ID = {:#04x}", id[0]);
     Ok(())
 }
 ```
 
-Run `cargo run` in the binary project. The combined transaction selects
-register `0xd0` and reads one byte. A BME280 returns `0x60` as documented
-in the [Bosch BME280 datasheet][bme280]. The repository's
+Run `cargo run` in the binary project. The capability check reads what the
+Linux adapter supports before the program addresses the BME280. An SMBus-only
+adapter can report support for SMBus byte data while lacking combined I²C
+transfers. See the [Linux adapter capability reference][i2c-funcs].
+
+The combined transaction selects register `0xd0` and reads one byte. A BME280
+returns `0x60` as documented in the [Bosch BME280 datasheet][bme280]. The repository's
 [`transactional-i2c` example](examples/transactional-i2c.rs) shows how to
 express the same transaction shape as a list of operations. Its sample
 address and command must be adapted to the attached peripheral.
 
 [bme280]: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf
+[i2c-funcs]: https://docs.kernel.org/i2c/functionality.html
 
 ## Choose the interfaces you need
 
