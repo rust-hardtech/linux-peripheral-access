@@ -62,6 +62,14 @@ Use `default-features = false` to select the ones your application needs.
 | Legacy GPIO | `gpio_sysfs` | A kernel and device that expose the legacy GPIO sysfs interface |
 | Serial | `serial` | A TTY device such as `/dev/ttyUSB0` or `/dev/ttyACM0` with the peer's serial settings |
 
+## Use a blocking serial driver
+
+Enable the optional `serial-embedded-io` feature to use a `Serial` port with
+drivers that accept `embedded-io` 0.7. Pass `serial.as_embedded_io()` to the
+driver to read and write byte slices. The adapter borrows the open port and
+uses its configured timeout. Set a nonzero timeout with the serial port builder
+when the driver needs to wait for a response.
+
 ## Run the software checks
 
 From the repository checkout, use a current stable Rust toolchain on Linux.

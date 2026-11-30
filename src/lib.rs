@@ -17,6 +17,8 @@
 
 #![deny(missing_docs)]
 
+#[cfg(feature = "serial-embedded-io")]
+pub use embedded_io;
 #[cfg(feature = "i2c")]
 pub use i2cdev;
 pub use nb;
