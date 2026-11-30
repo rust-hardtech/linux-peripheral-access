@@ -53,12 +53,14 @@ impl CdevPin {
         CdevPin::new(line.request(input_flags, 0, &consumer)?)
     }
 
-    /// Set this pin to output mode
+    /// Set this pin to output mode and drive the requested physical level.
     pub fn into_output_pin(
         self,
         state: embedded_hal::digital::PinState,
     ) -> Result<CdevPin, gpio_cdev::errors::Error> {
+        let value = state_to_value(state, self.1.is_active_low());
         if self.1.direction() == gpio_cdev::LineDirection::Out {
+            self.0.set_value(value)?;
             return Ok(self);
         }
 
@@ -69,12 +71,7 @@ impl CdevPin {
         // Drop self to free the line before re-requesting it in a new mode.
         std::mem::drop(self);
 
-        let is_active_low = output_flags.intersects(gpio_cdev::LineRequestFlags::ACTIVE_LOW);
-        CdevPin::new(line.request(
-            output_flags,
-            state_to_value(state, is_active_low),
-            &consumer,
-        )?)
+        CdevPin::new(line.request(output_flags, value, &consumer)?)
     }
 }
 
