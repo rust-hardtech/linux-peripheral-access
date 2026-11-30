@@ -15,6 +15,7 @@ pub struct I2cdev {
     inner: i2cdev::linux::LinuxI2CDevice,
     path: PathBuf,
     address: Option<u16>,
+    address_needs_refresh: bool,
 }
 
 impl I2cdev {
@@ -29,6 +30,7 @@ impl I2cdev {
             path: path.as_ref().to_path_buf(),
             inner: i2cdev::linux::LinuxI2CDevice::new(path, 0)?,
             address: None,
+            address_needs_refresh: false,
         };
         Ok(dev)
     }
@@ -37,7 +39,10 @@ impl I2cdev {
         if self.address != Some(address) {
             self.inner = i2cdev::linux::LinuxI2CDevice::new(&self.path, address)?;
             self.address = Some(address);
+        } else if self.address_needs_refresh {
+            self.inner.set_slave_address(address)?;
         }
+        self.address_needs_refresh = false;
         Ok(())
     }
 }
@@ -52,6 +57,8 @@ impl ops::Deref for I2cdev {
 
 impl ops::DerefMut for I2cdev {
     fn deref_mut(&mut self) -> &mut Self::Target {
+        // A caller can change the selected address through this borrow.
+        self.address_needs_refresh = true;
         &mut self.inner
     }
 }
