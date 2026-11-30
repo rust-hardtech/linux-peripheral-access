@@ -1,0 +1,16 @@
+linux-embedded-hal
+
+Original project: rust-embedded/linux-embedded-hal
+Source: https://github.com/rust-embedded/linux-embedded-hal
+Base commit: 89fe3d93f944c505f9548123f078ffa17b2b17ae (master)
+License: MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE)
+
+Copyright (c) 2018 Jorge Aparicio
+Copyright (c) 2019-2024 The Rust embedded linux team and contributors.
+
+This source snapshot is maintained independently in rust-hardtech/linux-embedded-hal.
+
+The independent snapshot changes Cargo repository and publishing metadata,
+adapts README.md and CODE_OF_CONDUCT.md for this repository, removes the live
+release-comparison links from CHANGELOG.md, and omits the original CODEOWNERS
+and GitHub Actions workflows. The library source and examples are preserved.
