@@ -1,4 +1,4 @@
-// Modified for Linux Peripheral Access: timer example crate path.
+// Modified for Linux Peripheral Access: timer example crate path and periodic timing.
 //! Implementation of [`embedded-hal`] timer traits
 //!
 //! [`embedded-hal`]: https://docs.rs/embedded-hal
@@ -98,6 +98,10 @@ impl<T: CountDown> CountDown for &mut T {
 /// A periodic timer based on [`std::time::Instant`][instant], which is a
 /// monotonically nondecreasing clock.
 ///
+/// Periods are anchored to the most recent call to [`CountDown::start`].
+/// Several elapsed periods produce a single ready result, with the next period
+/// still due on the original schedule.
+///
 /// [instant]: https://doc.rust-lang.org/std/time/struct.Instant.html
 pub struct SysTimer {
     start: Instant,
@@ -114,6 +118,27 @@ impl SysTimer {
             start: Instant::now(),
             duration: Duration::from_millis(0),
         }
+    }
+
+    fn wait_at(&mut self, now: Instant) -> nb::Result<(), Infallible> {
+        if self.duration.is_zero() {
+            return Ok(());
+        }
+
+        let elapsed = now - self.start;
+        if elapsed < self.duration {
+            return Err(nb::Error::WouldBlock);
+        }
+
+        const NANOS_PER_SECOND: u128 = 1_000_000_000;
+        let remainder = elapsed.as_nanos() % self.duration.as_nanos();
+        // The remainder fits in a Duration because it is shorter than one period.
+        let since_boundary = Duration::new(
+            (remainder / NANOS_PER_SECOND) as u64,
+            (remainder % NANOS_PER_SECOND) as u32,
+        );
+        self.start = now - since_boundary;
+        Ok(())
     }
 }
 
@@ -137,13 +162,7 @@ impl CountDown for SysTimer {
     }
 
     fn wait(&mut self) -> nb::Result<(), Self::Error> {
-        if (Instant::now() - self.start) >= self.duration {
-            // Restart the timer to fulfill the contract by `Periodic`
-            self.start = Instant::now();
-            Ok(())
-        } else {
-            Err(nb::Error::WouldBlock)
-        }
+        self.wait_at(Instant::now())
     }
 }
 
@@ -152,6 +171,48 @@ impl Periodic for SysTimer {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn late_poll_keeps_the_original_period_boundaries() {
+        let origin = Instant::now();
+        let mut timer = SysTimer {
+            start: origin,
+            duration: Duration::from_millis(100),
+        };
+
+        assert_eq!(
+            timer.wait_at(origin + Duration::from_millis(99)),
+            Err(nb::Error::WouldBlock)
+        );
+        assert_eq!(timer.wait_at(origin + Duration::from_millis(150)), Ok(()));
+        assert_eq!(
+            timer.wait_at(origin + Duration::from_millis(199)),
+            Err(nb::Error::WouldBlock)
+        );
+        assert_eq!(timer.wait_at(origin + Duration::from_millis(200)), Ok(()));
+    }
+
+    #[test]
+    fn missed_periods_produce_one_ready_result() {
+        let origin = Instant::now();
+        let mut timer = SysTimer {
+            start: origin,
+            duration: Duration::from_millis(100),
+        };
+        let late_poll = origin + Duration::from_millis(350);
+
+        assert_eq!(timer.wait_at(late_poll), Ok(()));
+        assert_eq!(timer.wait_at(late_poll), Err(nb::Error::WouldBlock));
+        assert_eq!(timer.wait_at(origin + Duration::from_millis(400)), Ok(()));
+    }
+
+    #[test]
+    fn zero_duration_is_always_ready() {
+        let mut timer = SysTimer::new();
+        timer.start(Duration::ZERO).unwrap();
+        assert_eq!(timer.wait(), Ok(()));
+        assert_eq!(timer.wait(), Ok(()));
+    }
 
     /// Ensure that a 100 ms delay takes at least 100 ms,
     /// but not longer than 500 ms.
@@ -167,21 +228,18 @@ mod tests {
         assert!(duration_ms < 500);
     }
 
-    /// Ensure that the timer is periodic.
+    /// Check successive deadlines against the original start time.
     #[test]
     fn test_periodic() {
         let mut timer = SysTimer::new();
         let before = Instant::now();
         timer.start(Duration::from_millis(100)).unwrap();
         nb::block!(timer.wait()).unwrap();
-        let after1 = Instant::now();
-        let duration_ms_1 = (after1 - before).as_millis();
-        assert!(duration_ms_1 >= 100);
-        assert!(duration_ms_1 < 500);
+        let first_elapsed = before.elapsed().as_millis();
+        assert!((100..500).contains(&first_elapsed));
+
         nb::block!(timer.wait()).unwrap();
-        let after2 = Instant::now();
-        let duration_ms_2 = (after2 - after1).as_millis();
-        assert!(duration_ms_2 >= 100);
-        assert!(duration_ms_2 < 500);
+        let second_elapsed = before.elapsed().as_millis();
+        assert!((200..1000).contains(&second_elapsed));
     }
 }
