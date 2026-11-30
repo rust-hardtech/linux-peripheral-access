@@ -1,5 +1,7 @@
 # Linux Peripheral Access
 
+<!-- Documentation updated by rust-hardtech. -->
+
 Read sensors, exchange data with SPI peripherals, control GPIO lines, and
 communicate with serial devices from a Rust application on Linux. The adapters
 implement `embedded-hal` or `embedded-hal-nb` traits so compatible drivers can
@@ -73,10 +75,7 @@ The tests use software fixtures, including pseudo-terminals for serial I/O.
 Run the sensor example with the device connected to verify real I²C
 communication.
 
-## License and source attribution
+## License
 
-This README was rewritten for Linux Peripheral Access. The code is available
-under the [MIT License](LICENSE-MIT) or the
-[Apache License, Version 2.0](LICENSE-APACHE), at your option. See
-[NOTICE](NOTICE) for the original project, source revision, copyright, and
-details of the independently maintained repository.
+Licensed under the [MIT License](LICENSE-MIT) or the
+[Apache License 2.0](LICENSE-APACHE), at your option.
