@@ -1,7 +1,12 @@
 #![cfg(all(feature = "i2c", target_os = "linux"))]
 
+use std::{fs, path::Path};
+
 use linux_peripheral_access::{
-    i2cdev::{core::I2CDevice, linux::LinuxI2CDevice},
+    i2cdev::{
+        core::I2CDevice,
+        linux::{LinuxI2CDevice, LinuxI2CError},
+    },
     I2cAdapterCapabilities, I2cdev,
 };
 
@@ -12,7 +17,11 @@ fn addresses_smbus_byte_data_reads_and_writes() -> Result<(), Box<dyn std::error
     const B: u8 = 0x51;
     const COMMAND: u8 = 0x12;
 
-    let path = std::env::var_os("I2C_STUB_ADAPTER").expect("i2c-stub device path");
+    let path =
+        fs::canonicalize(std::env::var_os("I2C_STUB_ADAPTER").expect("i2c-stub device path"))?;
+    let node = path.file_name().expect("I2C adapter device name");
+    let name = fs::read_to_string(Path::new("/sys/class/i2c-dev").join(node).join("name"))?;
+    assert_eq!(name.trim(), "SMBus stub driver");
     let caps = I2cAdapterCapabilities::query(&path)?;
     assert!(!caps.supports_i2c());
     assert!(caps.supports_smbus_byte_data());
@@ -39,6 +48,10 @@ fn addresses_smbus_byte_data_reads_and_writes() -> Result<(), Box<dyn std::error
 
     let error = bus.read_smbus_byte_data(0x52, COMMAND).unwrap_err();
     println!("Missing device: {error}");
+    assert!(matches!(
+        error.inner(),
+        LinuxI2CError::Errno(code) if *code == nix::libc::ENODEV
+    ));
     assert_eq!(bus.read_smbus_byte_data(A, COMMAND)?, 0xc3);
     Ok(())
 }
