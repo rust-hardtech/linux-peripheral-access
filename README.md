@@ -52,6 +52,12 @@ Linux adapter supports before the program addresses the BME280. An SMBus-only
 adapter can report support for SMBus byte data while lacking combined I²C
 transfers. See the [Linux adapter capability reference][i2c-funcs].
 
+For peripherals with SMBus byte-data registers, use
+`I2cdev::read_smbus_byte_data(address, command)` and
+`I2cdev::write_smbus_byte_data(address, command, value)`. The address is
+7-bit. `I2cAdapterCapabilities::supports_smbus_byte_data()` reports whether
+the adapter supports both operations.
+
 The combined transaction selects register `0xd0` and reads one byte. A BME280
 returns `0x60` as documented in the [Bosch BME280 datasheet][bme280]. The repository's
 [`transactional-i2c` example](examples/transactional-i2c.rs) shows how to
