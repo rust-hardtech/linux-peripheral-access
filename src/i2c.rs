@@ -11,6 +11,7 @@ use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 
 use embedded_hal::i2c::NoAcknowledgeSource;
+use i2cdev::core::I2CDevice;
 use i2cdev::linux::LinuxI2CError;
 use nix::libc;
 
@@ -85,6 +86,33 @@ impl I2cdev {
             address_needs_refresh: false,
         };
         Ok(dev)
+    }
+
+    /// Reads one byte from the register identified by an SMBus command byte.
+    ///
+    /// The peripheral address is a 7-bit address. This uses the adapter's
+    /// SMBus byte-data read operation.
+    pub fn read_smbus_byte_data(&mut self, address: u8, command: u8) -> Result<u8, I2CError> {
+        self.set_address(u16::from(address))?;
+        self.inner
+            .smbus_read_byte_data(command)
+            .map_err(I2CError::from)
+    }
+
+    /// Writes one byte to the register identified by an SMBus command byte.
+    ///
+    /// The peripheral address is a 7-bit address. This uses the adapter's
+    /// SMBus byte-data write operation.
+    pub fn write_smbus_byte_data(
+        &mut self,
+        address: u8,
+        command: u8,
+        value: u8,
+    ) -> Result<(), I2CError> {
+        self.set_address(u16::from(address))?;
+        self.inner
+            .smbus_write_byte_data(command, value)
+            .map_err(I2CError::from)
     }
 
     fn set_address(&mut self, address: u16) -> Result<(), i2cdev::linux::LinuxI2CError> {
